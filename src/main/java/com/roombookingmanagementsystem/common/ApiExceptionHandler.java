@@ -1,7 +1,9 @@
+
 package com.roombookingmanagementsystem.common;
 
 import java.util.Map;
 
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -11,6 +13,20 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    @ExceptionHandler(DuplicateEmailException.class)
+    public ResponseEntity<Map<String, String>> handleDuplicateEmail(
+            DuplicateEmailException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("message", exception.getMessage()));
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    public ResponseEntity<Map<String, String>> handleDuplicateKey() {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("message",
+                        "An account with this email already exists"));
+    }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleIllegalArgument(
@@ -28,10 +44,13 @@ public class ApiExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, String>> handleValidation(
             MethodArgumentNotValidException exception) {
-        String message = exception.getBindingResult().getFieldErrors().stream()
+        String message = exception.getBindingResult().getFieldErrors()
+                .stream()
                 .findFirst()
                 .map(error -> error.getDefaultMessage())
                 .orElse("Invalid request");
-        return ResponseEntity.badRequest().body(Map.of("message", message));
+
+        return ResponseEntity.badRequest()
+                .body(Map.of("message", message));
     }
 }
