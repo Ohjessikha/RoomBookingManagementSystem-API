@@ -1,10 +1,13 @@
+
 package com.roombookingmanagementsystem.user.service;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.roombookingmanagementsystem.common.DuplicateEmailException;
 import com.roombookingmanagementsystem.user.dto.RegisterRequest;
 import com.roombookingmanagementsystem.user.dto.UserResponse;
 import com.roombookingmanagementsystem.user.model.Role;
@@ -17,16 +20,20 @@ public class UserService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
     public UserResponse register(RegisterRequest request) {
-        String email = request.email().trim().toLowerCase();
 
-        if (userRepository.existsByEmail(email)) {
-            throw new IllegalArgumentException("An account with this email already exists");
+        String email = request.email().trim().toLowerCase(Locale.ROOT);
+
+        if (userRepository.existsByEmailIgnoreCase(email)) {
+            throw new DuplicateEmailException(
+                    "An account with this email already exists"
+            );
         }
 
         User user = new User(
@@ -40,8 +47,13 @@ public class UserService {
     }
 
     public UserResponse getByEmail(String email) {
-        User user = userRepository.findByEmail(email.toLowerCase())
-                .orElseThrow(() -> new IllegalArgumentException("User not found"));
+
+        User user = userRepository.findByEmailIgnoreCase(
+                email.trim()
+        ).orElseThrow(() ->
+                new IllegalArgumentException("User not found")
+        );
+
         return UserResponse.from(user);
     }
 
