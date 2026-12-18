@@ -78,10 +78,10 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(List.of(
-                "http://localhost:5173",
-                "https://roombookingmanagementsystem-frontend.onrender.com"
+        "http://localhost:5173",
+        "https://roombookingmanagementsystem-frontend.onrender.com",
+        "https://room-booking-management-system-fron.vercel.app"
         ));
-
         configuration.setAllowedMethods(List.of(
                 "GET",
                 "POST",
