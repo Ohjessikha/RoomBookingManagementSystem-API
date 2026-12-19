@@ -1,6 +1,8 @@
 # Room Booking Management System – Backend
 
-A full-stack **Room Booking Management System** backend built using Spring Boot, Java, MongoDB, and JWT-based authentication. The application provides secure REST APIs for user authentication, room management, and booking operations with role-based access control.
+A secure REST API backend for a full-stack **Room Booking Management System**, developed using Java, Spring Boot, MongoDB, and JWT-based authentication.
+
+The application supports user registration, authentication, room management, and booking operations with role-based access control for USER and ADMIN accounts.
 
 ## Project Links
 
@@ -18,10 +20,11 @@ A full-stack **Room Booking Management System** backend built using Spring Boot,
 - Spring Security
 - Spring Data MongoDB
 - MongoDB Atlas
-- JWT Authentication
+- JWT Authentication (JJWT)
 - BCrypt Password Encryption
 - Maven
 - JUnit and Spring Boot Test
+- Springdoc OpenAPI / Swagger UI
 - Render (Backend Deployment)
 
 ## 2. Features
@@ -43,28 +46,30 @@ A full-stack **Room Booking Management System** backend built using Spring Boot,
 ### Booking Management
 - Users can book available rooms.
 - Users can view their own bookings.
-- Users can cancel their bookings.
+- Users can retrieve and cancel their own bookings.
 - Admin can view all bookings.
-- Booking status management.
 - Prevention of overlapping room bookings.
+- Booking time and room availability validation.
 
 ### Security
 - JWT validation for protected endpoints.
-- Admin-only room management operations.
-- Users can access their own booking information.
+- Admin-only access to administrative operations.
+- Booking ownership verification at the service layer.
+- Prevention of users accessing or cancelling other users' bookings.
 - Backend validation of booking requests.
-- CORS configuration for local and deployed frontend applications.
+- CORS configuration for frontend applications.
 
 ## 3. Application Architecture
 
 The backend follows a layered Spring Boot architecture:
 
 - **Controller Layer:** Handles incoming REST API requests.
-- **Service Layer:** Contains business logic and booking validation.
+- **Service Layer:** Contains business logic, booking validation, and ownership checks.
 - **Repository Layer:** Communicates with MongoDB.
 - **Model Layer:** Defines application entities.
 - **DTO Layer:** Handles request and response data.
 - **Security Layer:** Manages JWT authentication and role-based authorization.
+- **Configuration Layer:** Contains application and API documentation configurations.
 
 ## 4. User Roles and Permissions
 
@@ -73,19 +78,24 @@ The backend follows a layered Spring Boot architecture:
 - View available rooms.
 - Book rooms.
 - View personal bookings.
+- Retrieve personal booking details.
 - Cancel personal bookings.
+- View own profile.
 
 ### ADMIN
-- Log in to the admin dashboard.
-- View room and booking information.
-- Create rooms.
-- Edit room details.
-- Deactivate rooms.
+- Log in to the admin account.
+- Perform normal authenticated user operations.
 - View all bookings.
+- View registered users.
+- Create rooms.
+- Update room details.
+- Deactivate rooms.
+
+Administrative endpoints are protected using Spring Security's `@PreAuthorize("hasRole('ADMIN')")`.
 
 ## 5. REST API Endpoints
 
-All endpoints except registration and login require JWT authentication.
+All endpoints except registration, login, and health check require JWT authentication.
 
 ### Authentication
 
@@ -93,6 +103,12 @@ All endpoints except registration and login require JWT authentication.
 |---|---|---|---|
 | POST | `/api/auth/register` | Public | Register a new user |
 | POST | `/api/auth/login` | Public | Authenticate and receive JWT |
+
+### Health Check
+
+| Method | Endpoint | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/health` | Public | Check backend health |
 
 ### Room Management
 
@@ -110,9 +126,16 @@ All endpoints except registration and login require JWT authentication.
 |---|---|---|---|
 | POST | `/api/bookings` | Authenticated | Create a booking |
 | GET | `/api/bookings` | Authenticated | Get personal bookings |
-| GET | `/api/bookings/{id}` | Authenticated | Get booking details |
-| PATCH | `/api/bookings/{id}/cancel` | Authenticated | Cancel a booking |
+| GET | `/api/bookings/{id}` | Authenticated | Get personal booking details |
+| PATCH | `/api/bookings/{id}/cancel` | Authenticated | Cancel a personal booking |
 | GET | `/api/admin/bookings` | ADMIN | View all bookings |
+
+### User Management
+
+| Method | Endpoint | Permission | Purpose |
+|---|---|---|---|
+| GET | `/api/users/me` | Authenticated | View current user's profile |
+| GET | `/api/admin/users` | ADMIN | View all registered users |
 
 ## 6. Database
 
@@ -124,21 +147,26 @@ Main collections include:
 - `rooms` – Stores room details and active status.
 - `bookings` – Stores booking information, user references, room references, time slots, and booking status.
 
-## 7. Booking Validation
+MongoDB Atlas can be used for cloud database hosting.
 
-The backend performs booking validation before creating a reservation.
+## 7. Booking Validation and Security
 
-- Validates the requested room.
-- Checks the selected start and end times.
-- Prevents overlapping bookings for the same room.
-- Prevents unauthorized users from accessing other users' bookings.
-- Supports booking cancellation.
+The backend performs validation before creating a booking.
 
-If a room is already booked for the requested time slot, the API rejects the booking request.
+- Checks that the requested room exists.
+- Checks that the room is active.
+- Ensures the end time is after the start time.
+- Prevents overlapping bookings for the same room when existing bookings are PENDING or CONFIRMED.
+- Associates each booking with the authenticated user's ID.
+- Retrieves only the authenticated user's bookings through normal user booking endpoints.
+- Checks booking ownership before viewing or cancelling an individual booking.
+- Rejects attempts to access another user's booking with HTTP 403 Forbidden.
+
+If a room is already booked for the requested time slot, the API rejects the booking request with HTTP 409 Conflict.
 
 ## 8. Authentication Flow
 
-1. Register a new account using `POST /api/auth/register`.
+1. Register an account using `POST /api/auth/register`.
 2. Log in using `POST /api/auth/login`.
 3. Receive a JWT token after successful authentication.
 4. Include the token in protected API requests.
@@ -147,7 +175,25 @@ Authorization header:
 
 `Authorization: Bearer <your-jwt-token>`
 
-## 9. Run Locally
+The backend validates the token and identifies the authenticated user before processing protected requests.
+
+## 9. API Documentation – Swagger
+
+The project includes Swagger UI through Springdoc OpenAPI.
+
+**Local Swagger UI:**
+
+http://localhost:8080/swagger-ui/index.html
+
+**Local OpenAPI JSON:**
+
+http://localhost:8080/v3/api-docs
+
+Swagger supports interactive API testing and JWT bearer-token authorization through the Authorize option.
+
+The deployed Swagger URLs are available when the deployed backend includes the Swagger configuration and dependency.
+
+## 10. Run Locally
 
 ### Prerequisites
 
@@ -162,23 +208,29 @@ Authorization header:
 git clone https://github.com/Ohjessikha/RoomBookingManagementSystem-API.git
 ```
 
-### Step 2: Open the project
+### Step 2: Open the project directory
 
 ```bash
 cd RoomBookingManagementSystem-API
 ```
 
-### Step 3: Configure MongoDB
+### Step 3: Configure environment variables
 
-Configure the MongoDB connection string using the application's environment configuration.
+The application requires the following environment variables:
 
-Example:
+- `MONGODB_URI` – MongoDB connection string.
+- `JWT_SECRET` – Secret key used for JWT signing.
+- `JWT_EXPIRATION_MS` – JWT expiration duration (optional; defaults to 86400000 milliseconds).
 
-```text
-MONGODB_URI=your_mongodb_connection_string
+Example for Windows CMD:
+
+```cmd
+set "MONGODB_URI=your_mongodb_connection_string"
+set "JWT_SECRET=your_secure_jwt_secret"
+set "JWT_EXPIRATION_MS=86400000"
 ```
 
-Do not commit database credentials or secrets to GitHub.
+Use your actual MongoDB connection string and a securely generated JWT secret. Never commit database credentials or JWT secrets to GitHub.
 
 ### Step 4: Run the application
 
@@ -188,7 +240,7 @@ mvn spring-boot:run
 
 The backend runs on:
 
-`http://localhost:8080`
+http://localhost:8080
 
 ### Step 5: Run tests
 
@@ -196,29 +248,40 @@ The backend runs on:
 mvn clean test
 ```
 
-## 10. Deployment
+## 11. Deployment
 
-The backend is deployed on Render.
+The backend is deployed using Render.
 
 **Production API URL:**
 
 https://roombookingmanagementsystem-api.onrender.com
 
-The frontend communicates with this backend through REST API requests.
+The frontend communicates with the backend through REST API requests.
 
-## 11. Testing
+The production deployment requires its own environment variables for MongoDB connectivity and JWT configuration.
 
-Backend testing is performed using Maven and Spring Boot testing tools.
+## 12. Testing
 
-The latest confirmed test result:
+Backend tests are executed using Maven and Spring Boot testing tools.
 
-- Tests run: 10
-- Failures: 0
-- Errors: 0
-- Skipped: 0
-- Build status: SUCCESS
+Latest confirmed test result:
 
-## 12. Future Enhancements
+| Test Result | Value |
+|---|---:|
+| Tests run | 10 |
+| Failures | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Build status | SUCCESS |
+
+Authentication and authorization were also manually verified:
+
+- Successful login returned HTTP 200.
+- Authenticated user profile access returned HTTP 200.
+- USER access to the admin users endpoint returned HTTP 403.
+- ADMIN access to the admin users endpoint returned HTTP 200.
+
+## 13. Future Enhancements
 
 - Email notifications for booking confirmations.
 - Advanced room availability calendar.
@@ -231,4 +294,5 @@ The latest confirmed test result:
 **Project:** Room Booking Management System  
 **Backend:** Spring Boot REST API  
 **Database:** MongoDB  
+**Authentication:**JWT
 **Deployment:** Render
